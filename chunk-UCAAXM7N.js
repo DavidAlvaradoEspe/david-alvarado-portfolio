@@ -1,1 +1,0 @@
-import{c as o}from"./chunk-EDQRXR3Q.js";var r=class extends o{constructor(t,e){super(t,e,3)}};export{r as a};
