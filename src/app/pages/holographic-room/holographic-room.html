@@ -231,9 +231,16 @@
 
               <div class="secondary-skills">
                 <div class="skill-group">
-                  <h4 class="section-label" [translate]="'LANGUAGES'"></h4>
+                  <h4 class="section-label" [translate]="'DEVOPS'"></h4>
                   <div class="tags">
-                    @for (item of section.content.languages; track item) { <span class="tag">{{ item }}</span> }
+                    @for (item of section.content.devops; track item) { <span class="tag">{{ item }}</span> }
+                  </div>
+                </div>
+
+                <div class="skill-group">
+                  <h4 class="section-label" [translate]="'DATABASES'"></h4>
+                  <div class="tags">
+                    @for (item of section.content.data; track item) { <span class="tag">{{ item }}</span> }
                   </div>
                 </div>
 
@@ -245,23 +252,16 @@
                 </div>
 
                 <div class="skill-group">
-                  <h4 class="section-label" [translate]="'DATABASES'">BACKEND &amp; DATA</h4>
+                  <h4 class="section-label" [translate]="'LANGUAGES'"></h4>
                   <div class="tags">
-                    @for (item of section.content.data; track item) { <span class="tag">{{ item }}</span> }
-                  </div>
-                </div>
-
-                <div class="skill-group">
-                  <h4 class="section-label" [translate]="'TOOLS AND TECH'"></h4>
-                  <div class="tags">
-                    @for (item of section.content.tooling; track item) { <span class="tag">{{ item }}</span> }
+                    @for (item of section.content.languages; track item) { <span class="tag">{{ item }}</span> }
                   </div>
                 </div>
 
                 <div class="skill-group full-width">
-                  <h4 class="section-label" [translate]="'DEVOPS'"></h4>
+                  <h4 class="section-label" [translate]="'TOOLS AND TECH'"></h4>
                   <div class="tags">
-                    @for (item of section.content.devops; track item) { <span class="tag">{{ item }}</span> }
+                    @for (item of section.content.tooling; track item) { <span class="tag">{{ item }}</span> }
                   </div>
                 </div>
               </div>

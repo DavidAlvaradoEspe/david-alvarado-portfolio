@@ -154,28 +154,28 @@ export const CV_DATA_ES: CVSection[] = [
     position: [4, 0, 2],
     content: {
       core: [
-        { name: 'Angular & TypeScript', level: 98 },
-        { name: 'Babylon.js & Web 3D', level: 96 },
-        { name: 'Python & FastAPI', level: 92 },
-        { name: 'Node.js & NestJS', level: 92 },
-        { name: 'IA / LangChain & LangGraph', level: 90 },
-        { name: 'Cloudflare & AWS', level: 88 },
-        { name: 'React', level: 80 }
+        { name: 'Python & FastAPI', level: 96 },
+        { name: 'Node.js, NestJS & Spring Boot', level: 95 },
+        { name: 'AWS, Cloudflare & Azure', level: 95 },
+        { name: 'IA / LangChain & LangGraph', level: 92 },
+        { name: 'Angular & TypeScript', level: 96 },
+        { name: 'Babylon.js & Web 3D', level: 92 },
+        { name: 'React', level: 82 }
       ],
       languages: [
-        'TypeScript', 'Python', 'JavaScript', 'Java', 'C#', 'HTML/CSS', 'SQL', 'PHP'
+        'Python', 'TypeScript', 'SQL', 'Java', 'C#', 'JavaScript', 'PHP', 'HTML/CSS'
       ],
       frameworks: [
-        'Angular', 'FastAPI', 'LangChain', 'LangGraph', 'RAG & Multi-LLM', 'NestJS', 'Spring Boot', 'React', 'Hono', 'Taiga UI', 'Tailwind CSS', 'Babylon.js', 'Three.js', 'Astro'
+        'FastAPI', 'NestJS', 'Spring Boot', 'Hono', 'LangChain', 'LangGraph', 'RAG & Multi-LLM', 'Angular', 'React', 'Babylon.js', 'Three.js', 'Taiga UI', 'Tailwind CSS', 'Astro'
       ],
       data: [
         'PostgreSQL', 'SQL Server', 'MongoDB', 'SQLAlchemy', 'Pydantic', 'MySQL', 'SQLite'
       ],
       tooling: [
-        'Server-Sent Events (SSE)', 'APIs REST', 'Microsoft Entra ID / SAML', 'JWT & RBAC', 'Jira', 'GitHub', 'Postman', 'Figma'
+        'APIs REST', 'Server-Sent Events (SSE)', 'Microsoft Entra ID / SAML', 'JWT & RBAC', 'GitHub', 'Postman', 'Jira', 'Figma'
       ],
       devops: [
-        'AWS', 'Cloudflare Workers / Pages', 'Docker', 'GitHub Actions', 'Azure', 'Git Flow'
+        'AWS', 'Cloudflare Workers / Pages', 'Azure', 'Docker', 'GitHub Actions', 'Git Flow'
       ]
     }
   }
