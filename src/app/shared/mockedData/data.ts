@@ -124,6 +124,14 @@ export const CV_DATA: CVSection[] = [
         link: 'https://soundcontent360.com/'
       },
       {
+        name: 'FASE ZERO Music',
+        category: 'Client Website',
+        description: 'Music production and professional audio studio website showcasing recording, mixing, mastering, and custom beat services with an interactive results showcase, SEO optimization, and a Cloudflare Turnstile-protected project inquiry flow.',
+        image: 'assets/images/projects/fasezero.jpg',
+        stack: ['React', 'TypeScript', 'Vite', 'Cloudflare Pages', 'Turnstile'],
+        link: 'https://fasezeromusic.com/'
+      },
+      {
         name: 'ROTTU Systems',
         category: 'Corporate Website',
         description: 'Built a conversion-focused site for a software studio that showcases custom software, mobile app, web development, UX/UI, and cloud services for companies looking to optimize processes and accelerate digital growth.',

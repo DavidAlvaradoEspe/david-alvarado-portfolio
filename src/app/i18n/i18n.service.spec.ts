@@ -34,6 +34,7 @@ describe('I18nService & DataProviderService', () => {
       'Remates Sin Amarres',
       'SiteBio',
       'SoundContent360',
+      'FASE ZERO Music',
       'ROTTU Systems',
       '3DCAL',
       'AMPDC',

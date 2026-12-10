@@ -74,7 +74,7 @@ describe('HolographicRoomComponent', () => {
       expect(component.getFilteredProjects(projectsSection.content).length).toBe(4);
 
       component.setProjectFilter('client');
-      expect(component.getFilteredProjects(projectsSection.content).length).toBe(5);
+      expect(component.getFilteredProjects(projectsSection.content).length).toBe(6);
     }
   });
 });
