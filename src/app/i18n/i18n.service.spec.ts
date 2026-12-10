@@ -29,6 +29,7 @@ describe('I18nService & DataProviderService', () => {
 
   it('should list projects in the expected order for both EN and ES', () => {
     const expectedOrder = [
+      'Dispatch (Noti API)',
       'My Useless Degree',
       'Remates Sin Amarres',
       'SiteBio',

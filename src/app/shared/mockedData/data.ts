@@ -83,6 +83,15 @@ export const CV_DATA: CVSection[] = [
     position: [0, -3, 3],
     content: [
       {
+        name: 'Dispatch (Noti API)',
+        category: 'Own Product',
+        description: 'Full-stack notification workspace for sending and tracking Email, SMS, and Push notifications. Powered by a production FastAPI + Python backend with Clean Architecture, async SQLAlchemy, PostgreSQL (AWS RDS), Alembic, Argon2id/JWT auth, advisory-lock quotas, Amazon SES, Docker, and zero-SSH AWS CodePipeline CI/CD.',
+        image: 'assets/images/projects/dispatch.jpg',
+        stack: ['Python', 'FastAPI', 'PostgreSQL', 'SQLAlchemy', 'AWS (EC2/RDS/SES)', 'Docker', 'CodePipeline', 'Angular'],
+        link: 'https://mysitepage.me/',
+        repo: 'https://github.com/DavidAlvaradoEspe/noti-api'
+      },
+      {
         name: 'My Useless Degree',
         category: 'Own Product',
         description: "Built a satirical verifiable diploma and certification platform ('Academy of Questionable Achievements') featuring an academic catalog, gift mode, online diploma verification, community certification proposals, and user records.",

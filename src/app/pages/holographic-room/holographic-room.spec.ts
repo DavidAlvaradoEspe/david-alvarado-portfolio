@@ -68,10 +68,10 @@ describe('HolographicRoomComponent', () => {
 
     const projectsSection = component.activeSection();
     if (projectsSection?.type === 'projects') {
-      expect(component.countOwnProducts(projectsSection.content)).toBe(3);
+      expect(component.countOwnProducts(projectsSection.content)).toBe(4);
 
       component.setProjectFilter('own');
-      expect(component.getFilteredProjects(projectsSection.content).length).toBe(3);
+      expect(component.getFilteredProjects(projectsSection.content).length).toBe(4);
 
       component.setProjectFilter('client');
       expect(component.getFilteredProjects(projectsSection.content).length).toBe(5);

@@ -29,6 +29,7 @@ export interface ProjectItem {
   image: string;
   stack: string[];
   link?: string;
+  repo?: string;
 }
 
 export interface CoreSkill {

@@ -29,14 +29,15 @@ This is David Alvarado's personal portfolio — a fully interactive 3D web appli
 
 ## Featured Projects
 
-1. **My Useless Degree** (https://myuselessdegree.com/) — Satirical verifiable diploma & certification platform built with Angular & Cloudflare.
-2. **Remates Sin Amarres** (https://sinamarres.com/) — Real estate listings & property auction marketplace in Ecuador built with Angular, Taiga UI & Cloudflare Pages.
-3. **SiteBio** (https://sitebio.me/) — Conversion-focused bio page builder for WhatsApp, Instagram & TikTok in LATAM (formerly ChatPage), built with Angular, Tailwind CSS, Hono & Cloudflare Workers.
-4. **SoundContent360** (https://soundcontent360.com/) — Object-based binaural Web Audio portfolio built with React, Vite & Cloudflare Workers.
-5. **ROTTU Systems** (https://www.rottusystems.com/) — Corporate site for a custom software studio built with React & Tailwind CSS.
-6. **3DCAL** (https://3dcal.com/) — Real-time 3D vehicle configurator & e-commerce platform built with Angular, Babylon.js, NestJS & AWS.
-7. **AMPDC** (https://psicologiaydesarrollocomunitario.com/) — Volunteer WordPress & analytics work.
-8. **PBYA** (https://pbya.com/) — Headless WordPress + Gatsby/React refactoring and custom industrial module.
+1. **Dispatch (Noti API)** (https://mysitepage.me/ | API: https://github.com/DavidAlvaradoEspe/noti-api) — Full-stack notification platform built with Python, FastAPI, Clean Architecture, async SQLAlchemy, PostgreSQL (AWS RDS), Amazon SES, Docker, AWS CodePipeline, and Angular.
+2. **My Useless Degree** (https://myuselessdegree.com/) — Satirical verifiable diploma & certification platform built with Angular & Cloudflare.
+3. **Remates Sin Amarres** (https://sinamarres.com/) — Real estate listings & property auction marketplace in Ecuador built with Angular, Taiga UI & Cloudflare Pages.
+4. **SiteBio** (https://sitebio.me/) — Conversion-focused bio page builder for WhatsApp, Instagram & TikTok in LATAM (formerly ChatPage), built with Angular, Tailwind CSS, Hono & Cloudflare Workers.
+5. **SoundContent360** (https://soundcontent360.com/) — Object-based binaural Web Audio portfolio built with React, Vite & Cloudflare Workers.
+6. **ROTTU Systems** (https://www.rottusystems.com/) — Corporate site for a custom software studio built with React & Tailwind CSS.
+7. **3DCAL** (https://3dcal.com/) — Real-time 3D vehicle configurator & e-commerce platform built with Angular, Babylon.js, NestJS & AWS.
+8. **AMPDC** (https://psicologiaydesarrollocomunitario.com/) — Volunteer WordPress & analytics work.
+9. **PBYA** (https://pbya.com/) — Headless WordPress + Gatsby/React refactoring and custom industrial module.
 
 ## Technology Stack
 

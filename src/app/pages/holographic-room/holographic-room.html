@@ -203,6 +203,15 @@
                           [translate]="'Visit Site ↗'"
                         ></a>
                       }
+                      @if (project.repo) {
+                        <a
+                          [href]="project.repo"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="link-btn"
+                          [translate]="'API Code ↗'"
+                        ></a>
+                      }
                     </div>
                   </div>
                 </article>
