@@ -1,11 +1,6 @@
-export interface CVSection {
-  id: string;
-  title: string;
-  label: string;
-  type: 'about' | 'experience' | 'skills' | 'projects';
-  position: [number, number, number];
-  content: any;
-}
+import { CVSection } from './cv.model';
+
+export type { CVSection } from './cv.model';
 
 export const CV_DATA: CVSection[] = [
   {
@@ -15,20 +10,21 @@ export const CV_DATA: CVSection[] = [
     type: 'about',
     position: [0, 2, 0],
     content: {
-      avatar: "assets/images/DavidAboutMe.jpg",
-      role: "Full-Stack Developer (Front-end Focused)",
-      location: "Ecuador",
+      avatar: 'assets/images/DavidAboutMe.jpg',
+      role: 'AI Software Engineer & Full-Stack Developer',
+      location: 'Quito, Ecuador',
       bio: [
-        "I blend technical precision with artistic creativity. With over 5 years of software development experience, I specialize in designing and implementing scalable architectures using modern FrontEnd and BackEnd technologies and frameworks, carefully selecting the best architecture based on each project's specific requirements.",
-        "Beyond the screen, I enjoy singing and creating content. On my YouTube channel, I translate and perform songs, applying the same dedication to my musical production as I do to software quality.",
-        "I value autonomy and trust. I'm a responsible leader who fosters good communication and a positive environment, believing that quality software is built by happy, self-managed teams."
+        "I'm a Systems Engineer who enjoys turning complex challenges into practical, user-friendly software and intelligent systems. My experience in full-stack development, software architecture, and technical leadership has taught me to balance engineering quality, user experience, and business goals.",
+        "I'm particularly interested in the intersection of software engineering and artificial intelligence—building multi-LLM workflows, enterprise RAG systems, and agentic solutions that extend human capabilities and solve real-world problems through thoughtful system design.",
+        "Beyond technology, my background in vocal performance and coaching—alongside my YouTube cover channel—has strengthened my communication skills and reinforced my belief that great results come from collaboration, curiosity, and continuous learning."
       ],
       socials: {
-        youtube: "https://www.youtube.com/@D4veCovers",
-        linkedin: "https://linkedin.com/in/david-alvarado-dev/",
-        email: "frealvaradoc@gmail.com"
+        youtube: 'https://www.youtube.com/@D4veCovers',
+        linkedin: 'https://www.linkedin.com/in/david-alvarado-dev/',
+        github: 'https://github.com/DavidAlvaradoEspe',
+        email: 'frealvaradoc@gmail.com'
       },
-      softSkills: ["Detail Oriented", "Good Communication", "Autonomous", "Team Player"]
+      softSkills: ['System Design', 'Technical Leadership', 'Clear Communication', 'Continuous Learning']
     }
   },
   {
@@ -36,54 +32,45 @@ export const CV_DATA: CVSection[] = [
     title: 'CAREER LOG',
     label: 'CAREER',
     type: 'experience',
-    position: [-4, 0, 2], // Left
+    position: [-4, 0, 2],
     content: [
       {
-        company: "BairesDev",
-        role: "BD Software Engineer",
-        period: "02-2026 - Present",
-        desc: "Contributing to high-impact internal AI applications used across the company.",
+        company: 'BairesDev',
+        role: 'AI Software Engineer',
+        period: 'Feb 2026 - Present',
+        desc: 'Building enterprise AI platforms within the CTO Office for business process automation and organizational knowledge discovery.',
         highlights: [
-          "Supported and enhanced two production AI tools with high internal adoption across BairesDev.",
-          "Worked on an AI-powered email resolution platform with reusable, multi-piece templates that streamline email generation.",
-          "Contributed to an internal ChatGPT-like application for company data research, general AI assistance, and multimodal interactions.",
-          "Led a major front-end refactor of the email resolution platform, improving architecture, maintainability, and scalability.",
-          "Worked with Angular 21, TypeScript, RxJS, REST APIs, Server-Sent Events, AWS, Jira, and AI agentic workflows."
+          'Contribute to enterprise AI platforms within the CTO Office, supporting business process automation and organizational knowledge discovery.',
+          'Develop multi-LLM workflows supporting composable prompt structures, dynamic context management, and configurable model selection.',
+          'Engineer application-layer solutions for enterprise RAG systems, enabling multimodal interactions and intelligent knowledge retrieval.',
+          'Integrate LLM-powered services through REST APIs and Server-Sent Events (SSE), enabling real-time streaming and asynchronous AI workflows.',
+          'Modernize application architecture through framework migrations and strategic refactoring, improving modularity, scalability, and maintainability.'
         ]
       },
       {
-        company: "GoData Banco Internacional",
-        role: "Tech Lead",
-        period: "2024 - 2025",
-        desc: "Directed banking operations digitalization.",
+        company: 'GoData',
+        role: 'Full Stack Developer',
+        period: 'Oct 2024 - Jan 2026',
+        desc: 'Delivered full-stack banking platforms, Hexagonal Architecture migrations, and internal AI agents.',
         highlights: [
-          "Led a squad of 4 developers using Agile/Scrum methodologies.",
-          "Designed the architecture and developed a complete management system for banking policy handling.",
-          "Collaborated on migrating a Java Spring Boot application from an MVC architecture to Hexagonal Architecture, implementing JWT authentication, CRON automations, JPA, and REST APIs.",
-          "Deployed enabling components (FE + BE) on JBoss (JAR, WAR, and EAR), ensuring stable and secure system operation."
+          'Led cross-functional delivery, coordinating development teams and banking stakeholders through requirements elicitation, architectural reviews, and client negotiations.',
+          'Developed full-stack banking solutions using Angular, Spring Boot, and SQL Server, integrating Microsoft Entra ID, SAML, JWT, and RBAC.',
+          'Migrated a Java Spring Boot application from MVC to Hexagonal Architecture, applying SOLID principles and dependency inversion.',
+          'Developed asynchronous backend services and REST APIs using Python, FastAPI, Pydantic, and SQLAlchemy.',
+          'Implemented internal AI agents using LangGraph, integrating tool calling and enterprise APIs to automate business workflows.'
         ]
       },
       {
-        company: "StickerStoke S.A.S",
-        role: "Front-End Tech Lead",
-        period: "2021 - 2025",
-        desc: "Led the technological vision for a real-time vehicle customization platform.",
+        company: 'StickerStoke S.A.S',
+        role: 'Full Stack Developer',
+        period: 'Jun 2020 - Aug 2024',
+        desc: 'Architected a real-time 2D/3D vehicle customization platform and scalable e-commerce ecosystem.',
         highlights: [
-          "Collaborated in the architecture, design and development of a vector editor with 3D visualization, contributing to the development of a patentable algorithm using Babylon.js & Angular.",
-          "Developed and implemented internal tools that improved work organization, reduced development times and increased team productivity.",
-          "Managed AWS/Docker pipelines for CI/CD efficiency.",
-          "Implemented a complete e-commerce ecosystem: marketplace, shopping cart, payments, billing and administrative panel."
-        ]
-      },
-      {
-        company: "Full Stack Freelancer",
-        role: "Full Stack Developer",
-        period: "2019 - 2020",
-        desc: "Developed and deployed custom web solutions and digital transformations.",
-        highlights: [
-          "Designed SEO-optimized websites increasing client visibility.",
-          "Built custom WordPress plugins for automated workflows.",
-          "Developed full-stack apps for inventory management and billing using Angular/Node."
+          'Designed a real-time 2D/3D customization platform, contributing to system architecture and a patent-pending algorithm.',
+          'Developed full-stack e-commerce features and payment integrations, contributing to API and database design with Angular, NestJS, PostgreSQL, and MongoDB.',
+          'Developed Python automation scripts and internal tools, streamlining 3D asset processing and product configuration while reducing operational costs and manual effort.',
+          'Improved system reliability through optimistic locking, idempotency, caching, asynchronous processing, and background jobs.',
+          'Optimized rendering performance, memory consumption, Core Web Vitals, and API response times.'
         ]
       }
     ]
@@ -93,56 +80,72 @@ export const CV_DATA: CVSection[] = [
     title: 'MY FEATURED PROJECTS',
     label: 'PROJECTS',
     type: 'projects',
-    position: [0, -3, 3], // Bottom
+    position: [0, -3, 3],
     content: [
       {
-        name: "3DCAL",
-        category: "Core Product Development",
-        description: "Developed the main product functionalities, including a complete e-commerce ecosystem, administration site and a real-time 3D vehicle configurator and editor.",
-        image: "assets/images/projects/3dcalHero.jpg",
-        stack: ["Angular", "Babylon.js", "Nest.js", "Docker", "AWS", "D3.js", "Electron.js", "Astro"],
-        link: "https://3dcal.com/"
+        name: 'My Useless Degree',
+        category: 'Own Product',
+        description: "Built a satirical verifiable diploma and certification platform ('Academy of Questionable Achievements') featuring an academic catalog, gift mode, online diploma verification, community certification proposals, and user records.",
+        image: 'assets/images/projects/myuselessdegree.jpg',
+        stack: ['Angular', 'TypeScript', 'Cloudflare Pages', 'Cloudflare Workers'],
+        link: 'https://myuselessdegree.com/'
       },
       {
-        name: "SoundContent360",
-        category: "PRIMARY PRODUCT DEVELOPMENT",
-        description: "End-to-end portfolio for sound engineer David Juarez. Features an object-based binaural audio experience (custom Binaural UI, per-object controls, EQ, js-ambisonics with custom HRTFs), plus full SEO setup and a Turnstile-protected contact form powered by a Cloudflare Worker + Resend.",
-        image: "assets/images/projects/soundContentHero.jpg",
-        stack: ["React", "TypeScript", "Vite", "Web Audio", "Cloudflare Worker", "Turnstile", "Resend"],
-        link: "https://soundcontent360.com/"
+        name: 'Remates Sin Amarres',
+        category: 'Own Product',
+        description: 'Real estate and property auction marketplace in Ecuador for buying, renting, and listing homes and land. Features guided property publishing, identity verification, moderation workflows, direct listings, and transparent auction rules.',
+        image: 'assets/images/projects/sinamarres.jpg',
+        stack: ['Angular', 'Taiga UI', 'TypeScript', 'Cloudflare Pages'],
+        link: 'https://sinamarres.com/'
       },
       {
-        name: "ROTTU Systems",
-        category: "Corporate Website",
-        description: "Built a conversion-focused site for a software studio that showcases custom software, mobile app, web development, UX/UI, and cloud services for companies looking to optimize processes and accelerate digital growth.",
-        image: "assets/images/projects/rottu.jpg",
-        stack: ["React", "Vite", "React Router", "Tailwind CSS"],
-        link: "https://www.rottusystems.com/"
+        name: 'SiteBio',
+        category: 'Own Product',
+        description: 'Created and launched my own SaaS product (formerly ChatPage): a fast, conversion-focused bio page builder for WhatsApp, Instagram, and TikTok that helps businesses, creators, and personal brands in LATAM turn visits into conversations, leads, and sales.',
+        image: 'assets/images/projects/sitebio.jpg',
+        stack: ['Angular', 'Tailwind CSS', 'RxJS', 'Hono', 'Cloudflare Workers', 'Turnstile'],
+        link: 'https://sitebio.me/'
       },
       {
-        name: "ChatPage",
-        category: "Own Product",
-        description: "Created and launched my own service: a simple professional page builder for WhatsApp, Instagram, and TikTok that helps businesses and creators in LATAM turn visits into conversations, leads, and sales.",
-        image: "assets/images/projects/chatpage.jpg",
-        stack: ["Angular", "Tailwind CSS", "RxJS","Hono","Cloudflare","Cloudflare workers"],
-        link: "https://chatpage.me/"
+        name: 'SoundContent360',
+        category: 'Primary Product Development',
+        description: 'End-to-end portfolio for sound engineer David Juarez. Features an object-based binaural audio experience (custom Binaural UI, per-object controls, EQ, js-ambisonics with custom HRTFs), plus full SEO setup and a Turnstile-protected contact form powered by a Cloudflare Worker + Resend.',
+        image: 'assets/images/projects/soundContentHero.jpg',
+        stack: ['React', 'TypeScript', 'Vite', 'Web Audio', 'Cloudflare Worker', 'Turnstile', 'Resend'],
+        link: 'https://soundcontent360.com/'
       },
       {
-        name: "AMPDC",
-        category: "Volunteer Work",
-        description: "Volunteered for UN to maintain the site, updated sections/color palettes, and integrated payments. Implemented analytics (Clarify, GA, FB Pixel) and published articles.",
-        image: "assets/images/projects/AMPDCHero.jpg",
-        stack: ["WordPress", "Analytics", "Plugins"],
-        link: "https://psicologiaydesarrollocomunitario.com/"
+        name: 'ROTTU Systems',
+        category: 'Corporate Website',
+        description: 'Built a conversion-focused site for a software studio that showcases custom software, mobile app, web development, UX/UI, and cloud services for companies looking to optimize processes and accelerate digital growth.',
+        image: 'assets/images/projects/rottu.jpg',
+        stack: ['React', 'Vite', 'React Router', 'Tailwind CSS'],
+        link: 'https://www.rottusystems.com/'
       },
       {
-        name: "PBYA",
-        category: "Web Solutions",
-        description: "Solved critical hosting migration issues, diagnosed and repaired code errors with deep refactoring, and developed a new custom module for the industrial sector.",
-        image: "assets/images/projects/PBYAHero.jpg",
-        stack: ["Headless WP", "Gatsby", "React"],
-        link: "https://pbya.com/"
+        name: '3DCAL',
+        category: 'Core Product Development',
+        description: 'Developed the main product functionalities, including a complete e-commerce ecosystem, administration site, and a real-time 3D vehicle configurator and editor.',
+        image: 'assets/images/projects/3dcalHero.jpg',
+        stack: ['Angular', 'Babylon.js', 'NestJS', 'Docker', 'AWS', 'D3.js', 'Electron.js', 'Astro'],
+        link: 'https://3dcal.com/'
       },
+      {
+        name: 'AMPDC',
+        category: 'Volunteer Work',
+        description: 'Volunteered for UN to maintain the site, updated sections/color palettes, and integrated payments. Implemented analytics (Clarity, GA, FB Pixel) and published articles.',
+        image: 'assets/images/projects/AMPDCHero.jpg',
+        stack: ['WordPress', 'Analytics', 'Plugins'],
+        link: 'https://psicologiaydesarrollocomunitario.com/'
+      },
+      {
+        name: 'PBYA',
+        category: 'Web Solutions',
+        description: 'Solved critical hosting migration issues, diagnosed and repaired code errors with deep refactoring, and developed a new custom module for the industrial sector.',
+        image: 'assets/images/projects/PBYAHero.jpg',
+        stack: ['Headless WP', 'Gatsby', 'React'],
+        link: 'https://pbya.com/'
+      }
     ]
   },
   {
@@ -150,31 +153,31 @@ export const CV_DATA: CVSection[] = [
     title: 'TECH SKILLS',
     label: 'SKILLS',
     type: 'skills',
-    position: [4, 0, 2], // Right
+    position: [4, 0, 2],
     content: {
       core: [
-        { name: "Angular & TS", level: 98 },
-        { name: "Babylon.js", level: 96 },
-        { name: "Nest.js", level: 90 },
-        { name: "Three.js", level: 93 },
-        { name: "Vue.js", level: 80 },
-        { name: "React", level: 70 },
-        { name: "Astro", level: 85 }
+        { name: 'Angular & TypeScript', level: 98 },
+        { name: 'Babylon.js & 3D Web', level: 96 },
+        { name: 'Python & FastAPI', level: 92 },
+        { name: 'Node.js & NestJS', level: 92 },
+        { name: 'AI / LangChain & LangGraph', level: 90 },
+        { name: 'Cloudflare & AWS', level: 88 },
+        { name: 'React', level: 80 }
       ],
       languages: [
-        "Java", "C#", "Python", "Javascript", "HTML/CSS", "TypeScript", "PHP"
+        'TypeScript', 'Python', 'JavaScript', 'Java', 'C#', 'HTML/CSS', 'SQL', 'PHP'
       ],
       frameworks: [
-        "Angular", "Vue 3", "Astro", "Electron.js", "Microservices", "REST API", "Node.js", "Nest.js", "Express.js"
+        'Angular', 'FastAPI', 'LangChain', 'LangGraph', 'RAG & Multi-LLM', 'NestJS', 'Spring Boot', 'React', 'Hono', 'Taiga UI', 'Tailwind CSS', 'Babylon.js', 'Three.js', 'Astro'
       ],
       data: [
-        "PostgreSQL", "MongoDB", "MySQL", "SQLite"
+        'PostgreSQL', 'SQL Server', 'MongoDB', 'SQLAlchemy', 'Pydantic', 'MySQL', 'SQLite'
       ],
       tooling: [
-        "Puppeteer", "Jira", "Github", "Slack", "Postman", "Figma", "Mongo Express"
+        'Server-Sent Events (SSE)', 'REST APIs', 'Microsoft Entra ID / SAML', 'JWT & RBAC', 'Jira', 'GitHub', 'Postman', 'Figma'
       ],
       devops: [
-        "Docker", "AWS", "Azure", "Git Flow", "GitHub Actions"
+        'AWS', 'Cloudflare Workers / Pages', 'Docker', 'GitHub Actions', 'Azure', 'Git Flow'
       ]
     }
   }

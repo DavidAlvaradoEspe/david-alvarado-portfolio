@@ -1,86 +1,94 @@
-import { Injectable } from '@angular/core';
-import {BehaviorSubject, concatMap, delay, of, Subject, tap} from 'rxjs';
+import { DestroyRef, inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BehaviorSubject, concatMap, delay, of, Subject, switchMap, tap } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SplashScreenService {
-  private _show$ = new BehaviorSubject<boolean>(false);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly _show$ = new BehaviorSubject<boolean>(false);
   public readonly show$ = this._show$.asObservable();
 
-  private _message$ = new BehaviorSubject<string>('');
+  private readonly _message$ = new BehaviorSubject<string>('');
   public readonly message$ = this._message$.asObservable();
 
-  private _image$ = new BehaviorSubject<string>('assets/icons/map-icon.png');
+  private readonly _image$ = new BehaviorSubject<string>('assets/icons/map-icon.png');
   public readonly image$ = this._image$.asObservable();
 
-  private _showButton$ = new BehaviorSubject<boolean>(false);
+  private readonly _showButton$ = new BehaviorSubject<boolean>(false);
   public readonly showButton$ = this._showButton$.asObservable();
 
-  private _buttonText$ = new BehaviorSubject<string>('');
+  private readonly _buttonText$ = new BehaviorSubject<string>('');
   public readonly buttonText$ = this._buttonText$.asObservable();
 
-  public get buttonText(): string {
-    return this._buttonText$.value;
-  }
-  public set buttonText(value: string) {
-    this.updateButtonText(value);
-  }
+  private readonly _textVisible$ = new BehaviorSubject<boolean>(true);
+  public readonly textVisible$ = this._textVisible$.asObservable();
+
+  private readonly _messageRequest$ = new Subject<string>();
+
+  private readonly _isExiting$ = new BehaviorSubject<boolean>(false);
+  public readonly isExiting$ = this._isExiting$.asObservable();
+
+  private exitTimer: ReturnType<typeof setTimeout> | null = null;
 
   public isTransparent = false;
   public autoHide = true;
 
-  private _textVisible$ = new BehaviorSubject<boolean>(true);
-  public readonly textVisible$ = this._textVisible$.asObservable();
+  public get buttonText(): string {
+    return this._buttonText$.value;
+  }
 
-  private _messageRequest$ = new Subject<string>();
+  public set buttonText(value: string) {
+    this.updateButtonText(value);
+  }
 
-  private _isExiting$ = new BehaviorSubject<boolean>(false);
-  public readonly isExiting$ = this._isExiting$.asObservable();
-
-
-
-  constructor(private translateService: TranslateService) {
+  constructor(private readonly translateService: TranslateService) {
     this.initializeTranslations();
 
-    this.translateService.onLangChange.subscribe(() => {
-      this.initializeTranslations();
-    });
+    this.translateService.onLangChange
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.initializeTranslations();
+      });
 
-    this._messageRequest$.pipe(
-      concatMap(msg => {
-        this._textVisible$.next(false);
-        return of(msg).pipe(
-          delay(300),
-          tap(newMsg => {
-            this.translateService.get(newMsg).subscribe(translatedMsg => {
+    this._messageRequest$
+      .pipe(
+        concatMap((msg) => {
+          this._textVisible$.next(false);
+          return of(msg).pipe(
+            delay(300),
+            switchMap((newMsg) => this.translateService.get(newMsg)),
+            tap((translatedMsg) => {
               this._message$.next(translatedMsg);
-            });
-            this._textVisible$.next(true);
-          }),
-          delay(500)
-        );
-      })
-    ).subscribe();
+              this._textVisible$.next(true);
+            }),
+            delay(500)
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
   }
 
   private initializeTranslations(): void {
-    this.translateService.get('Engaging Mechanism').subscribe(translation => {
-      this._message$.next(translation);
-    });
-
-    this.translateService.get('LAUNCH').subscribe(translation => {
-      this._buttonText$.next(translation);
-    });
+    this._message$.next(this.translateService.instant('Engaging Mechanism'));
+    this._buttonText$.next(this.translateService.instant('LAUNCH'));
   }
 
-  public forceClose() {
+  public forceClose(): void {
     this._isExiting$.next(true);
 
-    setTimeout(() => {
+    if (this.exitTimer) {
+      clearTimeout(this.exitTimer);
+    }
+
+    this.exitTimer = setTimeout(() => {
       this.show = false;
-      this._isExiting$.next(false); // Reset for next time
+      this._isExiting$.next(false);
+      this.exitTimer = null;
     }, 500);
   }
 
@@ -89,20 +97,17 @@ export class SplashScreenService {
   }
 
   public updateButtonText(text: string): void {
-    this.translateService.get(text).subscribe(translation => {
-      this._buttonText$.next(translation);
-    });
+    this._buttonText$.next(this.translateService.instant(text));
   }
 
-  get show(): boolean {
+  public get show(): boolean {
     return this._show$.value;
   }
-  set show(v: boolean) {
-    this._show$.next(v);
-    if (v) this.toggleScroll(true);
-    else this.toggleScroll(false);
-  }
 
+  public set show(v: boolean) {
+    this._show$.next(v);
+    this.toggleScroll(v);
+  }
 
   public hide(): void {
     if (this.autoHide) {
@@ -113,12 +118,15 @@ export class SplashScreenService {
     }
   }
 
-  private toggleScroll(disable: boolean) {
-    if (disable) document.body.classList.add('no-scroll');
-    else document.body.classList.remove('no-scroll');
+  private toggleScroll(disable: boolean): void {
+    if (disable) {
+      document.body.classList.add('no-scroll');
+    } else {
+      document.body.classList.remove('no-scroll');
+    }
   }
 
-  public updateImage(src: string) {
+  public updateImage(src: string): void {
     this._image$.next(src);
   }
 }

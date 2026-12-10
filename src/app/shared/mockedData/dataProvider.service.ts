@@ -1,52 +1,41 @@
-import { Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject } from 'rxjs';
 import { I18nService } from '@app/i18n';
-import { CV_DATA, CVSection } from './data';
+import { CVSection } from './cv.model';
+import { CV_DATA } from './data';
 import { CV_DATA_ES } from './dataEs';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DataProviderService {
-  private _currentData$ = new BehaviorSubject<CVSection[]>(CV_DATA);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly _currentData$ = new BehaviorSubject<CVSection[]>(CV_DATA);
   public readonly currentData$ = this._currentData$.asObservable();
 
-  constructor(private i18nService: I18nService) {
+  constructor(private readonly i18nService: I18nService) {
     this.updateDataBasedOnLanguage();
 
-    // Subscribe to language changes to update data
-    this.i18nService.languageObservable.subscribe(() => {
-      this.updateDataBasedOnLanguage();
-    });
+    this.i18nService.languageObservable
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((language) => {
+        this._currentData$.next(this.getDataForLanguage(language));
+      });
   }
 
-  /**
-   * Get CV data based on current language
-   * @returns CVSection array with data in the appropriate language
-   */
   getCVData(): CVSection[] {
-    const currentLang = this.i18nService.language;
-    return this.getDataForLanguage(currentLang);
+    return this.getDataForLanguage(this.i18nService.language);
   }
 
-  /**
-   * Get data for a specific language
-   * @param language Language code (e.g., 'en-US', 'es-ES')
-   * @returns CVSection array for the specified language
-   */
   getDataForLanguage(language: string): CVSection[] {
     if (language?.startsWith('es')) {
       return CV_DATA_ES;
     }
-    return CV_DATA; // Default to English
+    return CV_DATA;
   }
 
-  /**
-   * Update the current data observable based on the current language
-   * @private
-   */
   private updateDataBasedOnLanguage(): void {
-    const newData = this.getCVData();
-    this._currentData$.next(newData);
+    this._currentData$.next(this.getCVData());
   }
 }

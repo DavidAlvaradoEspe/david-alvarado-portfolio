@@ -1,46 +1,69 @@
 <div class="holographic-container">
   <canvas #renderCanvas class="render-canvas"></canvas>
 
-  @if(!puzzleStore.isLoading()){
+  @if (!puzzleStore.isLoading()) {
     <div class="hud-overlay">
-<!--
-      <div class="status-bar" [translate]="'System Online'"></div>
--->
       <div class="language-selector-wrapper">
         <app-language-selector></app-language-selector>
       </div>
-<!--
-      <div class="status-bar right">USER: GUEST</div>
--->
     </div>
 
-    <div class="holo-panel" [class.active]="isDetailsOpen()">
+    <div
+      class="holo-backdrop"
+      [class.active]="isDetailsOpen()"
+      (click)="closeDetails()"
+      aria-hidden="true"
+    ></div>
 
+    <div
+      class="holo-panel"
+      [class.active]="isDetailsOpen()"
+      [class.wide]="activeSection()?.type === 'projects' || activeSection()?.type === 'skills'"
+      role="dialog"
+      [attr.aria-modal]="isDetailsOpen()"
+      [attr.aria-hidden]="!isDetailsOpen()"
+    >
       @if (activeSection(); as section) {
         <div class="panel-header">
-          <div class="header-content">
-            <h1 class="neon-title">{{ section.title }}</h1>
+          <div class="header-top">
+            <div class="header-content">
+              <span class="header-eyebrow">{{ section.label }}</span>
+              <h1 class="neon-title">{{ section.title }}</h1>
+            </div>
+            <button type="button" class="close-btn" (click)="closeDetails()" aria-label="Close">
+              <span class="icon" aria-hidden="true">×</span>
+            </button>
           </div>
-          <button class="close-btn" (click)="closeDetails()">
-            <span class="icon">×</span>
-          </button>
+
+          <nav class="section-tabs" aria-label="Portfolio sections">
+            @for (navSection of sections(); track navSection.id) {
+              <button
+                type="button"
+                class="section-tab"
+                [class.active]="navSection.id === section.id"
+                (click)="selectSectionById(navSection.id)"
+              >
+                {{ navSection.label }}
+              </button>
+            }
+          </nav>
         </div>
 
-        <div class="panel-content custom-scrollbar">
+        <div #panelContent class="panel-content custom-scrollbar">
 
           <!-- === ABOUT PROFILE SECTION === -->
           @if (section.type === 'about') {
             <div class="about-container">
               <div class="profile-header">
                 <div class="avatar-frame">
-                  <img [src]="section.content.avatar" alt="David Alvarado" class="avatar-img" />
+                  <img [src]="section.content.avatar" alt="David Alvarado" class="avatar-img" decoding="async" />
                   <div class="scan-line"></div>
                   <div class="avatar-ring"></div>
                 </div>
                 <div class="profile-intro">
                   <h3>{{ section.content.role }}</h3>
                   <span class="location">
-                    <span class="pin-icon">📍</span> {{ section.content.location }}
+                    <span class="pin-icon" aria-hidden="true">📍</span> {{ section.content.location }}
                   </span>
                   <div class="soft-skills-row">
                     @for (skill of section.content.softSkills; track skill) {
@@ -57,11 +80,16 @@
               </div>
 
               <div class="connections">
-                <a [href]="section.content.socials.youtube" target="_blank" class="holo-btn youtube">
-                  <span>▶</span> D4veCovers
-                </a>
-                <a [href]="section.content.socials.linkedin" target="_blank" class="holo-btn">
+                <a [href]="section.content.socials.linkedin" target="_blank" rel="noopener noreferrer" class="holo-btn primary">
                   <span>in</span> LinkedIn
+                </a>
+                @if (section.content.socials.github) {
+                  <a [href]="section.content.socials.github" target="_blank" rel="noopener noreferrer" class="holo-btn">
+                    <span>&lt;/&gt;</span> GitHub
+                  </a>
+                }
+                <a [href]="section.content.socials.youtube" target="_blank" rel="noopener noreferrer" class="holo-btn youtube">
+                  <span>▶</span> D4veCovers
                 </a>
                 <a [href]="'mailto:' + section.content.socials.email" class="holo-btn">
                   <span>✉</span> Email
@@ -73,15 +101,17 @@
           <!-- === EXPERIENCE SECTION === -->
           @if (section.type === 'experience') {
             <div class="timeline-container">
-              @for (job of section.content; track job.company) {
-                <div class="timeline-item">
+              @for (job of section.content; track job.company + '-' + job.period; let isFirst = $first) {
+                <div class="timeline-item" [class.current-role]="isFirst">
                   <div class="timeline-marker"></div>
                   <div class="job-card">
                     <div class="job-header">
-                      <h3>{{ job.role }}</h3>
-                      <span class="period">{{ job.period }}</span>
+                      <div>
+                        <h3>{{ job.role }}</h3>
+                        <h4 class="company">{{ job.company }}</h4>
+                      </div>
+                      <span class="period" [class.gold]="isFirst">{{ job.period }}</span>
                     </div>
-                    <h4 class="company">{{ job.company }}</h4>
                     <p class="job-desc">{{ job.desc }}</p>
                     <ul class="highlights">
                       @for (hl of job.highlights; track hl) { <li>{{ hl }}</li> }
@@ -92,11 +122,41 @@
             </div>
           }
 
-          <!-- === PROJECTS SECTION  === -->
+          <!-- === PROJECTS SECTION === -->
           @if (section.type === 'projects') {
+            <div class="projects-toolbar" role="tablist" aria-label="Filter projects">
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="projectFilter() === 'all'"
+                (click)="setProjectFilter('all')"
+              >
+                <span [translate]="'All'"></span>
+                <span class="filter-count">{{ section.content.length }}</span>
+              </button>
+              <button
+                type="button"
+                class="filter-pill gold-filter"
+                [class.active]="projectFilter() === 'own'"
+                (click)="setProjectFilter('own')"
+              >
+                <span [translate]="'Own Products'"></span>
+                <span class="filter-count">{{ countOwnProducts(section.content) }}</span>
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="projectFilter() === 'client'"
+                (click)="setProjectFilter('client')"
+              >
+                <span [translate]="'Client & Team'"></span>
+                <span class="filter-count">{{ section.content.length - countOwnProducts(section.content) }}</span>
+              </button>
+            </div>
+
             <div class="projects-grid">
-              @for (project of section.content; track project.name) {
-                <div class="project-card">
+              @for (project of getFilteredProjects(section.content); track project.name) {
+                <article class="project-card" [class.own-product]="isOwnProduct(project)">
                   <div class="card-glow"></div>
                   <div class="project-image">
                     @if (project.link) {
@@ -107,36 +167,45 @@
                         rel="noopener noreferrer"
                       >
                         <img
-                          [src]="project.image || 'assets/images/projects/project-placeholder.svg'"
+                          [src]="project.image"
                           [alt]="project.name + ' preview'"
                           loading="lazy"
+                          decoding="async"
                         />
                       </a>
                     } @else {
                       <img
-                        [src]="project.image || 'assets/images/projects/project-placeholder.svg'"
+                        [src]="project.image"
                         [alt]="project.name + ' preview'"
                         loading="lazy"
+                        decoding="async"
                       />
                     }
                   </div>
                   <div class="project-header">
-                    <span class="category">{{ project.category }}</span>
+                    <span class="category" [class.gold]="isOwnProduct(project)">{{ project.category }}</span>
                     <h3>{{ project.name }}</h3>
                   </div>
-                  <p>{{ project.description }}</p>
+                  <p class="project-desc">{{ project.description }}</p>
                   <div class="mt-auto">
                     <div class="tech-stack-mini">
                       @for (tech of project.stack; track tech) { <span class="tech-pill">{{ tech }}</span> }
                     </div>
 
                     <div class="project-links">
-                      @if(project.link) {
-                        <a [href]="project.link" target="_blank" class="link-btn" [translate]="'Visit Site ↗'"></a>
+                      @if (project.link) {
+                        <a
+                          [href]="project.link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="link-btn"
+                          [class.gold-btn]="isOwnProduct(project)"
+                          [translate]="'Visit Site ↗'"
+                        ></a>
                       }
                     </div>
                   </div>
-                </div>
+                </article>
               }
             </div>
           }
@@ -148,9 +217,9 @@
               <div class="core-skills">
                 <h4 class="section-label">{{ section.label }}</h4>
                 @for (skill of section.content.core; track skill.name) {
-                  <div class="skill-bar-container">
+                  <div class="skill-bar-container" [class.top-skill]="skill.level >= 95">
                     <div class="skill-info">
-                      <span>{{ skill.name }}</span>
+                      <span class="skill-name">{{ skill.name }}</span>
                       <span class="percent">{{ skill.level }}%</span>
                     </div>
                     <div class="bar-track">
@@ -176,7 +245,7 @@
                 </div>
 
                 <div class="skill-group">
-                  <h4 class="section-label" [translate]="'DATABASES'">BACKEND & DATA</h4>
+                  <h4 class="section-label" [translate]="'DATABASES'">BACKEND &amp; DATA</h4>
                   <div class="tags">
                     @for (item of section.content.data; track item) { <span class="tag">{{ item }}</span> }
                   </div>
@@ -189,7 +258,7 @@
                   </div>
                 </div>
 
-                <div class="skill-group">
+                <div class="skill-group full-width">
                   <h4 class="section-label" [translate]="'DEVOPS'"></h4>
                   <div class="tags">
                     @for (item of section.content.devops; track item) { <span class="tag">{{ item }}</span> }

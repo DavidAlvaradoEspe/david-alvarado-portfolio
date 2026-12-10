@@ -1,20 +1,42 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
+import { vi } from 'vitest';
 
-import { ClosedMap } from './map-puzzle';
+import { MapPuzzleComponent } from './map-puzzle';
+import { BabylonSceneService } from '@app/@core/services';
 
-describe('ClosedMap', () => {
-  let component: ClosedMap;
-  let fixture: ComponentFixture<ClosedMap>;
+describe('MapPuzzleComponent', () => {
+  let component: MapPuzzleComponent;
+  let fixture: ComponentFixture<MapPuzzleComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ClosedMap]
-    })
-    .compileComponents();
+    const babylonStub = {
+      initScene: vi.fn(),
+      startAnimation: vi.fn(),
+      stopAnimation: vi.fn(),
+      dispose: vi.fn(),
+      loadModel: vi.fn(),
+      currentScene: null,
+      currentCamera: null,
+      parentBox: null,
+    };
 
-    fixture = TestBed.createComponent(ClosedMap);
+    await TestBed.configureTestingModule({
+      imports: [MapPuzzleComponent, TranslateModule.forRoot()],
+      providers: [
+        provideRouter([]),
+        { provide: BabylonSceneService, useValue: babylonStub },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(MapPuzzleComponent);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
   });
 
   it('should create', () => {

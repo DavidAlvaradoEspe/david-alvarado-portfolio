@@ -9,12 +9,7 @@ export const puzzleUnlockedGuard: CanActivateFn = () => {
   const store = inject(PuzzleStore);
   const router = inject(Router);
 
-  if (store.isUnlocked()) {
-    return true;
-  }
-
-  router.navigate(['/select-language']).catch();
-  return false;
+  return store.isUnlocked() ? true : router.createUrlTree(['/select-language']);
 };
 
 /**
@@ -24,11 +19,5 @@ export const puzzleLockedGuard: CanActivateFn = () => {
   const store = inject(PuzzleStore);
   const router = inject(Router);
 
-  if (!store.isUnlocked()) {
-    return true;
-  }
-
-  router.navigate(['/holographic-room']).catch();
-  return false;
+  return !store.isUnlocked() ? true : router.createUrlTree(['/holographic-room']);
 };
-

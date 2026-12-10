@@ -18,7 +18,7 @@ const NEBULA_CONFIG = {
   STARS_COLOR_2: new Color4(0.2, 0.8, 0.2, 1.0),
   STARS_EMIT_BOX_MIN: new Vector3(-100, -100, -100),
   STARS_EMIT_BOX_MAX: new Vector3(100, 100, 100),
-  NEBULA_COUNT: 200,
+  NEBULA_COUNT: 150,
   NEBULA_MIN_SIZE: 40.0,
   NEBULA_MAX_SIZE: 80.0,
   NEBULA_COLOR_1: new Color4(0.1, 0.4, 0.1, 0.05),
@@ -26,7 +26,6 @@ const NEBULA_CONFIG = {
   NEBULA_EMIT_BOX_MIN: new Vector3(-80, -80, -80),
   NEBULA_EMIT_BOX_MAX: new Vector3(80, 80, 80),
   PARTICLE_LIFETIME: 10800, // in seconds (3 hours)
-  ENABLE_TEXTURE_REUSE: true,
 } as const;
 
 @Injectable({
@@ -38,21 +37,24 @@ export class NebulaBackgroundService {
   private particleTexture: DynamicTexture | null = null;
   private scene: Scene | null = null;
 
-  constructor() {}
-
   public createNebulaBackground(
     scene: Scene,
-    enableFog: boolean = true,
+    enableFog = true,
     starsCount?: number,
     nebulaCount?: number
   ): void {
+    // Clean up any previous systems or textures tied to an earlier scene
+    if (this.starsSystem || this.nebulaSystem || (this.scene && this.scene !== scene)) {
+      this.dispose();
+    }
+
     this.scene = scene;
 
     if (enableFog) {
       this.setupFog(scene);
     }
 
-    if (!this.particleTexture || !NEBULA_CONFIG.ENABLE_TEXTURE_REUSE) {
+    if (!this.particleTexture) {
       this.particleTexture = this.createParticleTexture(scene);
     }
 
@@ -61,33 +63,25 @@ export class NebulaBackgroundService {
   }
 
   public startSystems(): void {
-    if (this.starsSystem) {
-      this.starsSystem.start();
-    }
-    if (this.nebulaSystem) {
-      this.nebulaSystem.start();
-    }
+    this.starsSystem?.start();
+    this.nebulaSystem?.start();
   }
 
   public stopSystems(): void {
-    if (this.starsSystem) {
-      this.starsSystem.stop();
-    }
-    if (this.nebulaSystem) {
-      this.nebulaSystem.stop();
-    }
+    this.starsSystem?.stop();
+    this.nebulaSystem?.stop();
   }
 
   public dispose(): void {
     this.stopSystems();
 
     if (this.starsSystem) {
-      this.starsSystem.dispose();
+      this.starsSystem.dispose(false);
       this.starsSystem = null;
     }
 
     if (this.nebulaSystem) {
-      this.nebulaSystem.dispose();
+      this.nebulaSystem.dispose(false);
       this.nebulaSystem = null;
     }
 
@@ -107,7 +101,7 @@ export class NebulaBackgroundService {
 
   private createParticleTexture(scene: Scene): DynamicTexture {
     const dynamicTexture = new DynamicTexture(
-      "nebulaParticleTexture",
+      'nebulaParticleTexture',
       NEBULA_CONFIG.TEXTURE_SIZE,
       scene,
       true
@@ -118,9 +112,9 @@ export class NebulaBackgroundService {
     const center = size.width / 2;
 
     const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
-    gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
-    gradient.addColorStop(0.5, "rgba(255, 255, 255, 0.5)");
-    gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.5)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size.width, size.height);
@@ -132,7 +126,7 @@ export class NebulaBackgroundService {
   private createStarsSystem(scene: Scene, count?: number): void {
     const particleCount = count ?? NEBULA_CONFIG.STARS_COUNT;
 
-    this.starsSystem = new ParticleSystem("stars", particleCount, scene);
+    this.starsSystem = new ParticleSystem('stars', particleCount, scene);
     this.starsSystem.particleTexture = this.particleTexture;
     this.starsSystem.emitter = Vector3.Zero();
 
@@ -157,7 +151,7 @@ export class NebulaBackgroundService {
   private createNebulaSystem(scene: Scene, count?: number): void {
     const particleCount = count ?? NEBULA_CONFIG.NEBULA_COUNT;
 
-    this.nebulaSystem = new ParticleSystem("nebula", particleCount, scene);
+    this.nebulaSystem = new ParticleSystem('nebula', particleCount, scene);
     this.nebulaSystem.particleTexture = this.particleTexture;
     this.nebulaSystem.emitter = Vector3.Zero();
 
@@ -170,7 +164,6 @@ export class NebulaBackgroundService {
 
     this.nebulaSystem.minSize = NEBULA_CONFIG.NEBULA_MIN_SIZE;
     this.nebulaSystem.maxSize = NEBULA_CONFIG.NEBULA_MAX_SIZE;
-
 
     this.nebulaSystem.minLifeTime = NEBULA_CONFIG.PARTICLE_LIFETIME * 60 * this.nebulaSystem.updateSpeed;
     this.nebulaSystem.maxLifeTime = this.nebulaSystem.minLifeTime;
@@ -191,4 +184,3 @@ export class NebulaBackgroundService {
     return this.nebulaSystem;
   }
 }
-

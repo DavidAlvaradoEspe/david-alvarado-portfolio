@@ -2,7 +2,7 @@ import { Component, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild, NgZ
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
-import "@babylonjs/loaders/glTF";
+import '@babylonjs/loaders/glTF';
 
 import { GlowLayer } from '@babylonjs/core/Layers/glowLayer';
 import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManager';
@@ -18,6 +18,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
 import { Animation } from '@babylonjs/core/Animations/animation';
 import { QuadraticEase } from '@babylonjs/core/Animations/easing';
+import { Animatable } from '@babylonjs/core/Animations/animatable.core';
 
 import { PointerEventTypes, PointerInfo } from '@babylonjs/core/Events/pointerEvents';
 import { Observer } from '@babylonjs/core/Misc/observable';
@@ -30,10 +31,11 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { BabylonSceneService } from '@app/@core/services';
 import { SplashScreenService } from '@app/shared/components/splash-screen/splash-screen-service';
 import { PuzzleStore } from '@app/@core/store/puzzle.store';
-import {TranslateDirective} from '@ngx-translate/core';
-
+import { TranslateDirective } from '@ngx-translate/core';
 
 type SwipeDirection = 'left' | 'right' | 'up' | 'down';
+
+const JSON_LD_SCRIPT_ID = 'map-puzzle-jsonld';
 
 const PUZZLE_CONFIG = {
   SEQUENCE: ['right'] as SwipeDirection[],
@@ -88,7 +90,7 @@ const ANIMATION_CONFIG = {
 export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('renderCanvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
-  public puzzleStep = signal<number>(0);
+  public readonly puzzleStep = signal<number>(0);
   public readonly SEQUENCE_DISPLAY = PUZZLE_CONFIG.SEQUENCE_DISPLAY;
 
   private isAnimating = false;
@@ -100,8 +102,9 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadedInnerMap: AssetContainer | null = null;
   private mapSphere: AbstractMesh | null = null;
   private glowLayer: GlowLayer | null = null;
-  private floatingObserver: Nullable<Observer<Scene>> | null = null;
-  private pointerObserver: Nullable<Observer<PointerInfo>> | null = null;
+  private floatingObserver: Nullable<Observer<Scene>> = null;
+  private pointerObserver: Nullable<Observer<PointerInfo>> = null;
+  private readonly pendingTimers: ReturnType<typeof setTimeout>[] = [];
 
   private readonly SEQUENCE: SwipeDirection[] = PUZZLE_CONFIG.SEQUENCE;
   private readonly SWIPE_THRESHOLD = PUZZLE_CONFIG.SWIPE_THRESHOLD;
@@ -114,29 +117,41 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     public readonly puzzleStore: PuzzleStore
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.splashService.show = true;
     this.puzzleStore.setLoading(true);
     this.injectStructuredData();
   }
 
+  private scheduleTimer(fn: () => void, ms: number): void {
+    const id = setTimeout(() => {
+      const idx = this.pendingTimers.indexOf(id);
+      if (idx !== -1) this.pendingTimers.splice(idx, 1);
+      fn();
+    }, ms);
+    this.pendingTimers.push(id);
+  }
+
   private injectStructuredData(): void {
+    document.getElementById(JSON_LD_SCRIPT_ID)?.remove();
+
     const script = document.createElement('script');
+    script.id = JSON_LD_SCRIPT_ID;
     script.type = 'application/ld+json';
     script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      "name": "Interactive Treasure Map Puzzle",
-      "description": "Unlock David Alvarado's portfolio by solving an interactive 3D treasure map puzzle with swipe gestures",
-      "author": {
-        "@type": "Person",
-        "name": "David Alvarado",
-        "jobTitle": "Full Stack Developer"
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: 'Interactive Treasure Map Puzzle',
+      description: "Unlock David Alvarado's portfolio by solving an interactive 3D treasure map puzzle with swipe gestures",
+      author: {
+        '@type': 'Person',
+        name: 'David Alvarado',
+        jobTitle: 'AI Software Engineer & Full-Stack Developer'
       },
-      "isPartOf": {
-        "@type": "WebSite",
-        "name": "David Alvarado Portfolio",
-        "url": window.location.origin
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'David Alvarado Portfolio',
+        url: 'https://www.david-alvarado.com'
       }
     });
     document.head.appendChild(script);
@@ -144,89 +159,98 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.ngZone.runOutsideAngular(() => {
-      setTimeout(() => {
-        this.initBabylonScene().catch(console.error)
+      this.scheduleTimer(() => {
+        this.initBabylonScene().catch(console.error);
       }, 0);
     });
   }
 
-  private async initBabylonScene() {
+  private async initBabylonScene(): Promise<void> {
     this.initializeScene();
 
     try {
-      await this.loadInnerSphere();
-      await this.loadOuterMapModel();
+      // Load both GLB models concurrently for faster startup
+      const [innerContainer, outerContainer] = await Promise.all([
+        this.babylonService.loadModel('assets/models/inner_sphere.glb'),
+        this.babylonService.loadModel('assets/models/treasure_map.glb')
+      ]);
+
+      this.setupInnerSphere(innerContainer);
+      this.setupOuterMapModel(outerContainer);
 
       this.setupInteraction();
-
       this.initializeCameraPosition();
-
       this.finalizeSceneSetup();
     } catch (error) {
       console.error('Failed to initialize treasure map:', error);
-      this.splashService.updateMessage("Error Loading Map Data");
-      setTimeout(() => this.splashService.hide(), 2000);
+      this.splashService.updateMessage('Error Loading Map Data');
+      this.scheduleTimer(() => this.splashService.hide(), 2000);
     }
   }
 
-  private initializeScene() {
+  private initializeScene(): void {
     const canvas = this.canvasRef.nativeElement;
 
-    this.babylonService.initScene(canvas, {
-      createEnvironmentTexture: true,
-      createLights: false,
-      allowCamControls: false,
-      createGlowLayer: false
-    }, {
-      removeKeyBoardInputs: false,
-      autoElevation: false,
-      disablePanning: false,
-    });
+    this.babylonService.initScene(
+      canvas,
+      {
+        createEnvironmentTexture: true,
+        createLights: false,
+        allowCamControls: false,
+        createGlowLayer: false
+      },
+      {
+        removeKeyBoardInputs: false,
+        autoElevation: false,
+        disablePanning: false
+      }
+    );
   }
 
-  private initializeCameraPosition() {
-    if(this.babylonService.currentCamera){
+  private initializeCameraPosition(): void {
+    if (this.babylonService.currentCamera) {
       this.babylonService.currentCamera.alpha = Math.PI;
       this.babylonService.currentCamera.beta = 0;
       this.babylonService.saveCameraInitialPosition();
     }
   }
 
-  private async loadInnerSphere() {
-    this.loadedInnerMap = await this.babylonService.loadModel('assets/models/inner_sphere.glb');
-    this.loadedInnerMap.addAllToScene();
-    this.mapSphere = this.loadedInnerMap.meshes[1];
+  private setupInnerSphere(container: AssetContainer): void {
+    this.loadedInnerMap = container;
+    container.addAllToScene();
+    this.mapSphere = container.meshes[1] ?? null;
 
-    if (this.mapSphere && this.babylonService.currentScene) {
-      const blackMat = new PBRMaterial("blackSphere", this.babylonService.currentScene);
+    const scene = this.babylonService.currentScene;
+    if (this.mapSphere && scene) {
+      const blackMat = new PBRMaterial('blackSphere', scene);
       blackMat.albedoColor = MATERIAL_CONFIG.INNER_SPHERE.ALBEDO_COLOR;
       blackMat.metallic = MATERIAL_CONFIG.INNER_SPHERE.METALLIC;
       blackMat.roughness = MATERIAL_CONFIG.INNER_SPHERE.ROUGHNESS;
       blackMat.emissiveColor = new Color3(0, 0, 0);
       this.mapSphere.material = blackMat;
 
-      this.glowLayer = new GlowLayer("glow", this.babylonService.currentScene, {
+      this.glowLayer = new GlowLayer('glow', scene, {
         mainTextureRatio: MATERIAL_CONFIG.GLOW_LAYER.MAIN_TEXTURE_RATIO,
         blurKernelSize: MATERIAL_CONFIG.GLOW_LAYER.BLUR_KERNEL_SIZE
       });
       this.glowLayer.intensity = MATERIAL_CONFIG.GLOW_LAYER.INTENSITY;
     }
 
-    this.babylonService.setCameraInitialTarget(false, false, true, this.loadedInnerMap, false, false);
-    this.babylonService.scaleMesh(this.loadedInnerMap.meshes[0], 1.03);
+    this.babylonService.setCameraInitialTarget(false, false, true, container, false, false);
+    if (container.meshes[0]) {
+      this.babylonService.scaleMesh(container.meshes[0], 1.03);
+    }
   }
 
-  private async loadOuterMapModel(){
-
-    this.loadedOuterMap = await this.babylonService.loadModel('assets/models/treasure_map.glb');
-
-    this.loadedOuterMap.addAllToScene();
+  private setupOuterMapModel(container: AssetContainer): void {
+    this.loadedOuterMap = container;
+    container.addAllToScene();
 
     this.babylonService.setCameraInitialTarget(
       false,
       true,
       true,
-      this.loadedOuterMap,
+      container,
       true,
       true
     );
@@ -234,51 +258,56 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     this.startFloatingEffect();
   }
 
-  private finalizeSceneSetup() {
+  private finalizeSceneSetup(): void {
     this.ngZone.run(() => {
       this.puzzleStore.setLoading(false);
-      setTimeout(() => {
+      this.scheduleTimer(() => {
         this.splashService.hide();
       }, 500);
     });
     this.babylonService.startAnimation();
   }
 
-  private startFloatingEffect() {
-    if (!this.babylonService.currentScene || !this.babylonService.parentBox || !this.loadedInnerMap) return;
-    const coreGroup = new Mesh("coreGroup", this.babylonService.currentScene);
-    this.babylonService.parentBox.parent = coreGroup;
-    this.loadedInnerMap.meshes[0].parent = coreGroup;
+  private startFloatingEffect(): void {
     const scene = this.babylonService.currentScene;
+    const parentBox = this.babylonService.parentBox;
+    const innerRoot = this.loadedInnerMap?.meshes[0];
+    if (!scene || !parentBox || !innerRoot) return;
+
+    const coreGroup = new Mesh('coreGroup', scene);
+    parentBox.parent = coreGroup;
+    innerRoot.parent = coreGroup;
+
     let time = 0;
     const floatSpeed = PUZZLE_CONFIG.FLOATING_SPEED;
     const floatAmplitude = PUZZLE_CONFIG.FLOATING_AMPLITUDE;
     const initialY = coreGroup.position.y;
 
     this.floatingObserver = scene.onBeforeRenderObservable.add(() => {
-      if (!this.isAnimating && coreGroup) {
-        time += 0.016 * floatSpeed;
-        coreGroup.position.y = initialY + (Math.sin(time) * floatAmplitude);
+      if (!this.isAnimating) {
+        const dtSeconds = Math.min(scene.getEngine().getDeltaTime() / 1000, 0.1);
+        time += dtSeconds * floatSpeed;
+        coreGroup.position.y = initialY + Math.sin(time) * floatAmplitude;
       }
     });
   }
 
-  private setupInteraction() {
+  private setupInteraction(): void {
     if (!this.babylonService.currentScene) return;
     this.attachPointerObserver();
   }
 
-  private attachPointerObserver() {
-    if (!this.babylonService.currentScene || this.pointerObserver) return;
+  private attachPointerObserver(): void {
+    const scene = this.babylonService.currentScene;
+    if (!scene || this.pointerObserver) return;
 
-    this.pointerObserver = this.babylonService.currentScene.onPointerObservable.add((pointerInfo) => {
+    this.pointerObserver = scene.onPointerObservable.add((pointerInfo: PointerInfo) => {
       const eventType = pointerInfo.type;
 
       if (eventType === PointerEventTypes.POINTERDOWN) {
         this.startX = pointerInfo.event.clientX;
         this.startY = pointerInfo.event.clientY;
-      }
-      else if (eventType === PointerEventTypes.POINTERUP && this.startX !== 0) {
+      } else if (eventType === PointerEventTypes.POINTERUP && this.startX !== 0) {
         const dx = pointerInfo.event.clientX - this.startX;
         const dy = pointerInfo.event.clientY - this.startY;
 
@@ -291,7 +320,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private detachPointerObserver() {
+  private detachPointerObserver(): void {
     if (this.pointerObserver && this.babylonService.currentScene) {
       this.babylonService.currentScene.onPointerObservable.remove(this.pointerObserver);
       this.pointerObserver = null;
@@ -308,7 +337,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     return dy > 0 ? 'down' : 'up';
   }
 
-  private handleSwipe(direction: SwipeDirection) {
+  private handleSwipe(direction: SwipeDirection): void {
     if (this.isAnimating || this.puzzleStore.isUnlocked()) return;
 
     this.isAnimating = true;
@@ -317,9 +346,11 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ngZone.run(() => {
       const expectedDirection = this.SEQUENCE[this.puzzleStep()];
       if (direction === expectedDirection) {
-        this.puzzleStep.set(this.puzzleStep()+1);
+        this.puzzleStep.set(this.puzzleStep() + 1);
         this.onCorrectSwipe();
-        if (this.puzzleStep() >= this.SEQUENCE.length) this.unlockPuzzle().catch(console.error);
+        if (this.puzzleStep() >= this.SEQUENCE.length) {
+          this.unlockPuzzle().catch(console.error);
+        }
       } else {
         this.puzzleStep.set(0);
         this.onWrongSwipe();
@@ -327,11 +358,13 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private onCorrectSwipe() {
+  private onCorrectSwipe(): void {
     if ('vibrate' in navigator && !this.isVibrating) {
       this.isVibrating = true;
       navigator.vibrate(100);
-      setTimeout(() => this.isVibrating = false, MAP_ANIMATION_CONFIG.VIBRATE_DELAY);
+      this.scheduleTimer(() => {
+        this.isVibrating = false;
+      }, MAP_ANIMATION_CONFIG.VIBRATE_DELAY);
     }
 
     if (!this.mapSphere?.material || !this.babylonService.currentScene) {
@@ -343,7 +376,13 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     const scene = this.babylonService.currentScene;
 
     const pulseAnim = new Animation('greenPulse', 'emissiveIntensity', MAP_ANIMATION_CONFIG.PULSE_FPS, Animation.ANIMATIONTYPE_FLOAT, Animation.ANIMATIONLOOPMODE_CONSTANT);
-    pulseAnim.setKeys([{ frame: 0, value: 0 }, { frame: 9, value: 2 }, { frame: 18, value: 0 }, { frame: 27, value: 2 }, { frame: MAP_ANIMATION_CONFIG.PULSE_DURATION, value: 0 }]);
+    pulseAnim.setKeys([
+      { frame: 0, value: 0 },
+      { frame: 9, value: 2 },
+      { frame: 18, value: 0 },
+      { frame: 27, value: 2 },
+      { frame: MAP_ANIMATION_CONFIG.PULSE_DURATION, value: 0 }
+    ]);
     pulseAnim.setEasingFunction(new QuadraticEase());
 
     mat.emissiveColor = MATERIAL_CONFIG.FEEDBACK_COLORS.CORRECT;
@@ -351,9 +390,11 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const animatable = scene.beginDirectAnimation(mat, [pulseAnim], 0, MAP_ANIMATION_CONFIG.PULSE_DURATION, false);
 
-    setTimeout(() => {
+    this.scheduleTimer(() => {
       const direction = this.SEQUENCE[this.puzzleStep() - 1];
-      this.rotateCameraByDirection(direction);
+      if (direction) {
+        this.rotateCameraByDirection(direction);
+      }
     }, MAP_ANIMATION_CONFIG.CAMERA_DELAY);
 
     animatable.onAnimationEndObservable.addOnce(() => {
@@ -363,17 +404,19 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private onWrongSwipe() {
+  private onWrongSwipe(): void {
     if ('vibrate' in navigator && !this.isVibrating) {
       this.isVibrating = true;
       navigator.vibrate([50, 100, 50]);
-      setTimeout(() => this.isVibrating = false, MAP_ANIMATION_CONFIG.VIBRATE_ERROR_DELAY);
+      this.scheduleTimer(() => {
+        this.isVibrating = false;
+      }, MAP_ANIMATION_CONFIG.VIBRATE_ERROR_DELAY);
     }
 
     this.shakeParentBox();
 
     if (!this.mapSphere?.material || !this.babylonService.currentScene) {
-      setTimeout(() => {
+      this.scheduleTimer(() => {
         this.resetCameraToInitialPosition();
         this.resetAfterAnimation();
       }, 200);
@@ -384,7 +427,13 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     const scene = this.babylonService.currentScene;
 
     const pulseAnim = new Animation('redPulse', 'emissiveIntensity', MAP_ANIMATION_CONFIG.PULSE_FPS, Animation.ANIMATIONTYPE_FLOAT, Animation.ANIMATIONLOOPMODE_CONSTANT);
-    pulseAnim.setKeys([{ frame: 0, value: 0 }, { frame: 9, value: 2 }, { frame: 18, value: 0 }, { frame: 27, value: 2 }, { frame: MAP_ANIMATION_CONFIG.PULSE_DURATION, value: 0 }]);
+    pulseAnim.setKeys([
+      { frame: 0, value: 0 },
+      { frame: 9, value: 2 },
+      { frame: 18, value: 0 },
+      { frame: 27, value: 2 },
+      { frame: MAP_ANIMATION_CONFIG.PULSE_DURATION, value: 0 }
+    ]);
     pulseAnim.setEasingFunction(new QuadraticEase());
 
     mat.emissiveColor = MATERIAL_CONFIG.FEEDBACK_COLORS.WRONG;
@@ -392,7 +441,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const animatable = scene.beginDirectAnimation(mat, [pulseAnim], 0, MAP_ANIMATION_CONFIG.PULSE_DURATION, false);
 
-    setTimeout(() => this.resetCameraToInitialPosition(), MAP_ANIMATION_CONFIG.CAMERA_DELAY);
+    this.scheduleTimer(() => this.resetCameraToInitialPosition(), MAP_ANIMATION_CONFIG.CAMERA_DELAY);
 
     animatable.onAnimationEndObservable.addOnce(() => {
       mat.emissiveColor = new Color3(0, 0, 0);
@@ -401,13 +450,13 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private resetAfterAnimation() {
+  private resetAfterAnimation(): void {
     this.isAnimating = false;
     this.isVibrating = false;
     if (!this.puzzleStore.isUnlocked()) this.attachPointerObserver();
   }
 
-  private async unlockPuzzle() {
+  private async unlockPuzzle(): Promise<void> {
     this.puzzleStore.unlockPuzzle();
     if ('vibrate' in navigator) navigator.vibrate([100, 50, 100, 50, 200]);
 
@@ -417,30 +466,31 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
       this.floatingObserver = null;
     }
 
-    if (this.mapSphere && this.mapSphere.material) {
+    if (this.mapSphere?.material) {
       const mat = this.mapSphere.material as PBRMaterial;
       mat.emissiveColor = MATERIAL_CONFIG.FEEDBACK_COLORS.UNLOCKED;
       mat.emissiveIntensity = 2;
     }
 
-    let celebrationAnimatable: any = null;
+    let celebrationAnimatable: Animatable | null = null;
     if (this.babylonService.parentBox && this.babylonService.currentScene) {
       const anim = new Animation('celebrateRotation', 'rotation.y', 30, Animation.ANIMATIONTYPE_FLOAT, Animation.ANIMATIONLOOPMODE_CYCLE);
-      anim.setKeys([{ frame: 0, value: this.babylonService.parentBox.rotation.y }, { frame: 60, value: this.babylonService.parentBox.rotation.y + Math.PI * 2 }]);
+      anim.setKeys([
+        { frame: 0, value: this.babylonService.parentBox.rotation.y },
+        { frame: 60, value: this.babylonService.parentBox.rotation.y + Math.PI * 2 }
+      ]);
       this.babylonService.parentBox.animations = [anim];
       celebrationAnimatable = this.babylonService.currentScene.beginAnimation(this.babylonService.parentBox, 0, 60, true);
     }
-      this.createFlashTransition(() => {
-        if (celebrationAnimatable) {
-          celebrationAnimatable.stop();
-        }
-        this.cleanupResources();
-        this.transitionToGridRoom();
-      }).then(() => {});
+
+    await this.createFlashTransition(() => {
+      celebrationAnimatable?.stop();
+      this.cleanupResources();
+      this.transitionToGridRoom();
+    });
   }
 
-  private cleanupResources() {
-
+  private cleanupResources(): void {
     if (this.mapSphere) {
       this.mapSphere.dispose();
       this.mapSphere = null;
@@ -461,7 +511,6 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadedInnerMap = null;
     }
 
-    // Remove observers
     if (this.floatingObserver && this.babylonService.currentScene) {
       this.babylonService.currentScene.onBeforeRenderObservable.remove(this.floatingObserver);
       this.floatingObserver = null;
@@ -470,13 +519,13 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     this.detachPointerObserver();
   }
 
-  private transitionToGridRoom() {
+  private transitionToGridRoom(): void {
     this.ngZone.run(() => {
       this.router.navigate(['/holographic-room']).catch(console.error);
     });
   }
 
-  public shakeParentBox() {
+  public shakeParentBox(): void {
     const pBox = this.babylonService.parentBox;
     const scene = this.babylonService.currentScene;
     if (!pBox || !scene) return;
@@ -493,7 +542,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private resetShake(observer: any, originalPosition: Vector3) {
+  private resetShake(observer: Nullable<Observer<Scene>>, originalPosition: Vector3): void {
     const pBox = this.babylonService.parentBox;
     const scene = this.babylonService.currentScene;
 
@@ -502,7 +551,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     scene.onBeforeRenderObservable.remove(observer);
   }
 
-  private applyShakeOffset(elapsed: number, originalPosition: Vector3) {
+  private applyShakeOffset(elapsed: number, originalPosition: Vector3): void {
     const pBox = this.babylonService.parentBox;
     if (!pBox) return;
     const progress = elapsed / ANIMATION_CONFIG.SHAKE_DURATION;
@@ -515,15 +564,12 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     pBox.position.z = originalPosition.z + Math.sin(time * frequency + Math.PI / 3) * amplitude * 0.5;
   }
 
-  public createFlashTransition( onNavigate: () => void, color: Color3 = Color3.FromHexString('#020205')): Promise<void> {
+  public createFlashTransition(onNavigate: () => void, color: Color3 = Color3.FromHexString('#020205')): Promise<void> {
     const scene = this.babylonService.currentScene;
-
     if (!scene) return Promise.resolve();
 
     return new Promise((resolve) => {
-      if (!scene) return resolve();
-
-      const flashPlane = MeshBuilder.CreatePlane("transitionFlash", { size: 500 }, scene);
+      const flashPlane = MeshBuilder.CreatePlane('transitionFlash', { size: 500 }, scene);
       const camera = scene.activeCamera;
 
       if (camera) {
@@ -532,7 +578,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
         flashPlane.renderingGroupId = 3;
       }
 
-      const flashMaterial = new StandardMaterial("transitionFlashMaterial", scene);
+      const flashMaterial = new StandardMaterial('transitionFlashMaterial', scene);
       flashMaterial.emissiveColor = color;
       flashMaterial.disableLighting = true;
       flashMaterial.backFaceCulling = false;
@@ -549,7 +595,7 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
       let hasNavigated = false;
 
       const observer = scene.onBeforeRenderObservable.add(() => {
-        elapsed += scene!.getEngine().getDeltaTime();
+        elapsed += scene.getEngine().getDeltaTime();
 
         if (elapsed >= navigationTime && !hasNavigated) {
           hasNavigated = true;
@@ -563,26 +609,22 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
           flashMaterial.alpha = fadeInProgress * fadeInProgress;
         } else if (elapsed < flashEndTime) {
           const fadeOutProgress = (elapsed - flashPeakTime) / (flashEndTime - flashPeakTime);
-          flashMaterial.alpha = 1.0 - (fadeOutProgress * fadeOutProgress * fadeOutProgress);
+          flashMaterial.alpha = 1.0 - fadeOutProgress * fadeOutProgress * fadeOutProgress;
         } else {
           flashMaterial.alpha = 0;
         }
 
         if (elapsed >= totalDuration) {
-          if (observer) {
-            scene?.onBeforeRenderObservable.remove(observer);
-          }
-
+          scene.onBeforeRenderObservable.remove(observer);
           flashPlane.dispose();
           flashMaterial.dispose();
-
           resolve();
         }
       });
     });
   }
 
-  public rotateCameraByDirection(direction: 'left' | 'right' | 'up' | 'down') {
+  public rotateCameraByDirection(direction: SwipeDirection): void {
     const camera = this.babylonService.currentCamera;
     const scene = this.babylonService.currentScene;
     if (!camera || !scene) return;
@@ -591,24 +633,22 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
     this.animateCameraProperty(property, currentValue, targetValue);
   }
 
-  private calculateRotationTarget(direction: string, angle90: number, currentAlpha: number, currentBeta: number) {
+  private calculateRotationTarget(direction: SwipeDirection, angle90: number, currentAlpha: number, currentBeta: number) {
     switch (direction) {
       case 'right': return { property: 'alpha' as const, currentValue: currentAlpha, targetValue: currentAlpha - angle90 };
       case 'left': return { property: 'alpha' as const, currentValue: currentAlpha, targetValue: currentAlpha + angle90 };
       case 'up': return { property: 'beta' as const, currentValue: currentBeta, targetValue: Math.max(0.1, currentBeta + angle90) };
       case 'down': return { property: 'beta' as const, currentValue: currentBeta, targetValue: Math.min(Math.PI - 0.1, currentBeta - angle90) };
-      default: return { property: 'alpha' as const, currentValue: 0, targetValue: 0 };
     }
   }
 
-  private animateCameraProperty(property: 'alpha' | 'beta', from: number, to: number) {
+  private animateCameraProperty(property: 'alpha' | 'beta', from: number, to: number): void {
     const camera = this.babylonService.currentCamera;
     if (!camera) return;
     Animation.CreateAndStartAnimation(`cameraRotation_${property}`, camera, property, ANIMATION_CONFIG.ROTATION_FPS, ANIMATION_CONFIG.ROTATION_FRAMES, from, to, Animation.ANIMATIONLOOPMODE_CONSTANT);
   }
 
-
-  public resetCameraToInitialPosition() {
+  public resetCameraToInitialPosition(): void {
     const camera = this.babylonService.currentCamera;
     if (!camera || !this.hasInitialCameraPosition()) return;
     this.animateCameraReset('alpha', this.babylonService.cameraInitialAlpha!);
@@ -617,24 +657,33 @@ export class MapPuzzleComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private hasInitialCameraPosition(): boolean {
-    return this.babylonService.cameraInitialAlpha !== null && this.babylonService.cameraInitialBeta !== null && this.babylonService.cameraInitialRadius !== null;
+    return (
+      this.babylonService.cameraInitialAlpha !== null &&
+      this.babylonService.cameraInitialBeta !== null &&
+      this.babylonService.cameraInitialRadius !== null
+    );
   }
 
-  private animateCameraReset(property: string, targetValue: number) {
+  private animateCameraReset(property: 'alpha' | 'beta' | 'radius', targetValue: number): void {
     const camera = this.babylonService.currentCamera;
     if (!camera) return;
-    const currentValue = (camera as any)[property];
+    const currentValue = camera[property];
     Animation.CreateAndStartAnimation(`resetCamera_${property}`, camera, property, ANIMATION_CONFIG.ROTATION_FPS, ANIMATION_CONFIG.RESET_FRAMES, currentValue, targetValue, Animation.ANIMATIONLOOPMODE_CONSTANT);
   }
 
-  private cleanup() {
+  private cleanup(): void {
+    for (const timer of this.pendingTimers) {
+      clearTimeout(timer);
+    }
+    this.pendingTimers.length = 0;
+
+    document.getElementById(JSON_LD_SCRIPT_ID)?.remove();
+
     this.cleanupResources();
     this.babylonService.dispose();
   }
 
-  ngOnDestroy() {
+  ngOnDestroy(): void {
     this.cleanup();
   }
-
-
 }
